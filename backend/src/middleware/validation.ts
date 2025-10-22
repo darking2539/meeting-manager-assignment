@@ -102,10 +102,8 @@ export const createInterviewSchema = Joi.object({
     'any.only': 'Result must be either Pass or Fail',
     'any.required': 'Interview result is required'
   }),
-  feedback: Joi.string().min(10).max(1000).required().messages({
-    'string.min': 'Feedback must be at least 10 characters',
+  feedback: Joi.string().max(1000).messages({
     'string.max': 'Feedback cannot exceed 1000 characters',
-    'any.required': 'Interview feedback is required'
   })
 });
 
