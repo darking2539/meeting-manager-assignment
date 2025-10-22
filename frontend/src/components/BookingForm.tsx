@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
@@ -6,28 +7,17 @@ import { Textarea } from "./ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 import { Calendar, ArrowLeft } from "lucide-react";
-
-interface Meeting {
-  id?: string;
-  candidateName: string;
-  position: string;
-  date: string;
-  time?: string;
-  startTime?: string;
-  endTime?: string;
-  status?: "Confirmed" | "Pending";
-  meetingType: string;
-  meetingLink?: string;
-  notes?: string;
-}
+import { apiService } from "../services/api";
+import { Meeting, CreateMeetingRequest, POSITIONS, MEETING_TYPES } from "../types/api";
+import { Alert, AlertDescription } from "./ui/alert";
 
 interface BookingFormProps {
   onBack: () => void;
-  onSubmit: (meeting: any) => void;
   editingMeeting?: Meeting | null;
 }
 
-export function BookingForm({ onBack, onSubmit, editingMeeting }: BookingFormProps) {
+export function BookingForm({ onBack, editingMeeting }: BookingFormProps) {
+  const navigate = useNavigate();
   const [formData, setFormData] = useState({
     candidateName: "",
     position: "",
@@ -39,6 +29,9 @@ export function BookingForm({ onBack, onSubmit, editingMeeting }: BookingFormPro
     notes: "",
     status: "Pending" as "Confirmed" | "Pending"
   });
+  
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   // Pre-fill form data when editing
   useEffect(() => {
@@ -54,9 +47,6 @@ export function BookingForm({ onBack, onSubmit, editingMeeting }: BookingFormPro
           startTime = convertTo24Hour(timeMatch[1].trim());
           endTime = convertTo24Hour(timeMatch[2].trim());
         }
-      } else {
-        startTime = editingMeeting.startTime || "";
-        endTime = editingMeeting.endTime || "";
       }
 
       // Parse date if it's in format "Oct 28, 2025"
@@ -97,13 +87,40 @@ export function BookingForm({ onBack, onSubmit, editingMeeting }: BookingFormPro
     return `${hours.padStart(2, '0')}:${minutes}`;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const submitData = {
-      ...formData,
-      id: editingMeeting?.id
-    };
-    onSubmit(submitData);
+    setLoading(true);
+    setError("");
+
+    try {
+      const meetingData: CreateMeetingRequest = {
+        candidateName: formData.candidateName,
+        position: formData.position,
+        date: formData.date,
+        startTime: formData.startTime,
+        endTime: formData.endTime,
+        meetingType: formData.meetingType,
+        meetingLink: formData.meetingLink || undefined,
+        notes: formData.notes || undefined,
+        status: formData.status
+      };
+
+      if (editingMeeting) {
+        // Update existing meeting
+        await apiService.updateMeeting(editingMeeting.id, meetingData);
+      } else {
+        // Create new meeting
+        await apiService.createMeeting(meetingData);
+      }
+
+      // Navigate back to dashboard on success
+      navigate('/dashboard');
+    } catch (err: any) {
+      setError(err.message || "Failed to save meeting");
+      console.error("Failed to save meeting:", err);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleChange = (field: string, value: string) => {
@@ -116,7 +133,7 @@ export function BookingForm({ onBack, onSubmit, editingMeeting }: BookingFormPro
       <header className="bg-white border-b border-gray-200 sticky top-0 z-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" onClick={onBack}>
+            <Button variant="ghost" size="icon" onClick={onBack} disabled={loading}>
               <ArrowLeft className="w-5 h-5" />
             </Button>
             <div className="flex items-center gap-3">
@@ -136,6 +153,12 @@ export function BookingForm({ onBack, onSubmit, editingMeeting }: BookingFormPro
             <CardTitle>Meeting Details</CardTitle>
           </CardHeader>
           <CardContent>
+            {error && (
+              <Alert className="mb-6" variant="destructive">
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            )}
+            
             <form onSubmit={handleSubmit} className="space-y-6">
               {/* Candidate Name */}
               <div className="space-y-2">
@@ -146,6 +169,7 @@ export function BookingForm({ onBack, onSubmit, editingMeeting }: BookingFormPro
                   value={formData.candidateName}
                   onChange={(e) => handleChange("candidateName", e.target.value)}
                   required
+                  disabled={loading}
                 />
               </div>
 
@@ -156,19 +180,17 @@ export function BookingForm({ onBack, onSubmit, editingMeeting }: BookingFormPro
                   value={formData.position}
                   onValueChange={(value: any) => handleChange("position", value)}
                   required
+                  disabled={loading}
                 >
                   <SelectTrigger id="position">
                     <SelectValue placeholder="Select position" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="Software Engineer">Software Engineer</SelectItem>
-                    <SelectItem value="Frontend Developer">Frontend Developer</SelectItem>
-                    <SelectItem value="Backend Developer">Backend Developer</SelectItem>
-                    <SelectItem value="Full Stack Developer">Full Stack Developer</SelectItem>
-                    <SelectItem value="DevOps Engineer">DevOps Engineer</SelectItem>
-                    <SelectItem value="Product Manager">Product Manager</SelectItem>
-                    <SelectItem value="UI/UX Designer">UI/UX Designer</SelectItem>
-                    <SelectItem value="Data Scientist">Data Scientist</SelectItem>
+                    {POSITIONS.map((position) => (
+                      <SelectItem key={position} value={position}>
+                        {position}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -183,6 +205,7 @@ export function BookingForm({ onBack, onSubmit, editingMeeting }: BookingFormPro
                     value={formData.date}
                     onChange={(e) => handleChange("date", e.target.value)}
                     required
+                    disabled={loading}
                   />
                 </div>
                 <div className="space-y-2">
@@ -193,6 +216,7 @@ export function BookingForm({ onBack, onSubmit, editingMeeting }: BookingFormPro
                     value={formData.startTime}
                     onChange={(e) => handleChange("startTime", e.target.value)}
                     required
+                    disabled={loading}
                   />
                 </div>
                 <div className="space-y-2">
@@ -203,6 +227,7 @@ export function BookingForm({ onBack, onSubmit, editingMeeting }: BookingFormPro
                     value={formData.endTime}
                     onChange={(e) => handleChange("endTime", e.target.value)}
                     required
+                    disabled={loading}
                   />
                 </div>
               </div>
@@ -214,15 +239,20 @@ export function BookingForm({ onBack, onSubmit, editingMeeting }: BookingFormPro
                   value={formData.meetingType}
                   onValueChange={(value: any) => handleChange("meetingType", value)}
                   required
+                  disabled={loading}
                 >
                   <SelectTrigger id="meetingType">
                     <SelectValue placeholder="Select meeting type" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="Onsite">Onsite</SelectItem>
-                    <SelectItem value="Zoom">Online - Zoom</SelectItem>
-                    <SelectItem value="Google Meet">Online - Google Meet</SelectItem>
-                    <SelectItem value="Microsoft Teams">Online - Microsoft Teams</SelectItem>
+                    {MEETING_TYPES.map((type) => (
+                      <SelectItem key={type} value={type}>
+                        {type === "Zoom" ? "Online - Zoom" : 
+                         type === "Google Meet" ? "Online - Google Meet" :
+                         type === "Microsoft Teams" ? "Online - Microsoft Teams" : 
+                         type}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -237,6 +267,7 @@ export function BookingForm({ onBack, onSubmit, editingMeeting }: BookingFormPro
                     placeholder="https://..."
                     value={formData.meetingLink}
                     onChange={(e) => handleChange("meetingLink", e.target.value)}
+                    disabled={loading}
                   />
                 </div>
               )}
@@ -250,6 +281,7 @@ export function BookingForm({ onBack, onSubmit, editingMeeting }: BookingFormPro
                   rows={4}
                   value={formData.notes}
                   onChange={(e) => handleChange("notes", e.target.value)}
+                  disabled={loading}
                 />
               </div>
 
@@ -260,6 +292,7 @@ export function BookingForm({ onBack, onSubmit, editingMeeting }: BookingFormPro
                   <Select
                     value={formData.status}
                     onValueChange={(value: any) => handleChange("status", value)}
+                    disabled={loading}
                   >
                     <SelectTrigger id="status">
                       <SelectValue placeholder="Select status" />
@@ -274,11 +307,17 @@ export function BookingForm({ onBack, onSubmit, editingMeeting }: BookingFormPro
 
               {/* Submit Button */}
               <div className="flex gap-3 pt-4">
-                <Button type="button" variant="outline" onClick={onBack} className="flex-1">
+                <Button 
+                  type="button" 
+                  variant="outline" 
+                  onClick={onBack} 
+                  className="flex-1"
+                  disabled={loading}
+                >
                   Cancel
                 </Button>
-                <Button type="submit" className="flex-1">
-                  {editingMeeting ? "Update Meeting" : "Book Meeting"}
+                <Button type="submit" className="flex-1" disabled={loading}>
+                  {loading ? "Saving..." : editingMeeting ? "Update Meeting" : "Book Meeting"}
                 </Button>
               </div>
             </form>

@@ -1,34 +1,56 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { Button } from "./ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 import { Badge } from "./ui/badge";
-import { Calendar, Clock, Plus, LogOut, User, ChevronLeft, ChevronRight } from "lucide-react";
-
-interface Meeting {
-  id: string;
-  candidateName: string;
-  position: string;
-  date: string;
-  time: string;
-  status: "Confirmed" | "Pending";
-}
-
-interface DashboardProps {
-  meetings: Meeting[];
-  onViewDetails: (meetingId: string) => void;
-  onNewMeeting: () => void;
-  onLogout: () => void;
-}
+import {
+  Calendar,
+  Clock,
+  Plus,
+  LogOut,
+  User,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
+import { useAuth } from "../contexts/AuthContext";
+import { apiService } from "../services/api";
+import { Meeting } from "../types/api";
+import { Alert, AlertDescription } from "./ui/alert";
 
 const ITEMS_PER_PAGE = 6;
 
-export function Dashboard({ meetings, onViewDetails, onNewMeeting, onLogout }: DashboardProps) {
+export function Dashboard() {
+  const navigate = useNavigate();
+  const [meetings, setMeetings] = useState<Meeting[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
+  const { logout, user, isGuest } = useAuth();
+
+  useEffect(() => {
+    loadMeetings();
+  }, [currentPage]);
+
+  const loadMeetings = async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const response = await apiService.getMeetings({
+        page: currentPage,
+        limit: ITEMS_PER_PAGE,
+      });
+
+      setMeetings(response.data);
+    } catch (err: any) {
+      setError(err.message || "Failed to load meetings");
+      console.error("Failed to load meetings:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const totalPages = Math.ceil(meetings.length / ITEMS_PER_PAGE);
-  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
-  const endIndex = startIndex + ITEMS_PER_PAGE;
-  const currentMeetings = meetings.slice(startIndex, endIndex);
 
   const handleNextPage = () => {
     if (currentPage < totalPages) {
@@ -41,6 +63,11 @@ export function Dashboard({ meetings, onViewDetails, onNewMeeting, onLogout }: D
       setCurrentPage(currentPage - 1);
     }
   };
+
+  const handleLogout = () => {
+    logout();
+  };
+
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
@@ -51,9 +78,14 @@ export function Dashboard({ meetings, onViewDetails, onNewMeeting, onLogout }: D
               <div className="w-10 h-10 bg-indigo-600 rounded-lg flex items-center justify-center">
                 <Calendar className="w-6 h-6 text-white" />
               </div>
-              <h1>Candidate Meeting Scheduler</h1>
+              <div>
+                <h1>Candidate Meeting Scheduler</h1>
+                {user && (
+                  <p className="text-sm text-gray-600">Welcome, {user.name}</p>
+                )}
+              </div>
             </div>
-            <Button variant="outline" onClick={onLogout}>
+            <Button variant="outline" onClick={handleLogout}>
               <LogOut className="w-4 h-4 mr-2" />
               Logout
             </Button>
@@ -65,57 +97,84 @@ export function Dashboard({ meetings, onViewDetails, onNewMeeting, onLogout }: D
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="flex justify-between items-center mb-6">
           <h2>Upcoming Meetings</h2>
-          <Button onClick={onNewMeeting}>
-            <Plus className="w-4 h-4 mr-2" />
-            Schedule New Meeting
+          <Button disabled={isGuest} onClick={() => navigate("/new-meeting")}>
+            <Plus className="h-4 w-4 mr-2" />
+            Create Meeting
           </Button>
         </div>
 
+        {error && (
+          <Alert className="mb-6" variant="destructive">
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
+
+        {/* Loading State */}
+        {loading && (
+          <div className="text-center py-12">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600 mx-auto"></div>
+            <p className="mt-4 text-gray-600">Loading meetings...</p>
+          </div>
+        )}
+
         {/* Meeting Cards */}
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {currentMeetings.map((meeting) => (
-            <Card key={meeting.id} className="hover:shadow-lg transition-shadow">
-              <CardHeader>
-                <div className="flex justify-between items-start">
-                  <div className="flex items-start gap-3">
-                    <div className="w-10 h-10 bg-indigo-100 rounded-full flex items-center justify-center flex-shrink-0">
-                      <User className="w-5 h-5 text-indigo-600" />
+        {!loading && (
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {meetings.map((meeting) => (
+              <Card
+                key={meeting.id}
+                className="hover:shadow-lg transition-shadow"
+              >
+                <CardHeader>
+                  <div className="flex justify-between items-start">
+                    <div className="flex items-start gap-3">
+                      <div className="w-10 h-10 bg-indigo-100 rounded-full flex items-center justify-center flex-shrink-0">
+                        <User className="w-5 h-5 text-indigo-600" />
+                      </div>
+                      <div>
+                        <CardTitle className="text-lg">
+                          {meeting.candidateName}
+                        </CardTitle>
+                        <p className="text-sm text-muted-foreground">
+                          {meeting.position}
+                        </p>
+                      </div>
                     </div>
-                    <div>
-                      <CardTitle className="text-lg">{meeting.candidateName}</CardTitle>
-                      <p className="text-sm text-muted-foreground">{meeting.position}</p>
+                    <Badge
+                      variant={
+                        meeting.status === "Confirmed" ? "default" : "secondary"
+                      }
+                    >
+                      {meeting.status}
+                    </Badge>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-2 mb-4">
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <Calendar className="w-4 h-4" />
+                      <span>{meeting.date}</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <Clock className="w-4 h-4" />
+                      <span>{meeting.time}</span>
                     </div>
                   </div>
-                  <Badge variant={meeting.status === "Confirmed" ? "default" : "secondary"}>
-                    {meeting.status}
-                  </Badge>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-2 mb-4">
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <Calendar className="w-4 h-4" />
-                    <span>{meeting.date}</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <Clock className="w-4 h-4" />
-                    <span>{meeting.time}</span>
-                  </div>
-                </div>
-                <Button
-                  variant="outline"
-                  className="w-full"
-                  onClick={() => onViewDetails(meeting.id)}
-                >
-                  View Details
-                </Button>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+                  <Button
+                    variant="outline"
+                    className="w-full"
+                    onClick={() => navigate(`/meeting/${meeting.id}`)}
+                  >
+                    View Details
+                  </Button>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
 
         {/* Pagination */}
-        {meetings.length > ITEMS_PER_PAGE && (
+        {!loading && meetings.length > ITEMS_PER_PAGE && (
           <div className="flex items-center justify-center gap-4 mt-8">
             <Button
               variant="outline"
@@ -141,7 +200,7 @@ export function Dashboard({ meetings, onViewDetails, onNewMeeting, onLogout }: D
           </div>
         )}
 
-        {meetings.length === 0 && (
+        {!loading && meetings.length === 0 && (
           <Card className="text-center py-12">
             <CardContent>
               <Calendar className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
@@ -149,7 +208,7 @@ export function Dashboard({ meetings, onViewDetails, onNewMeeting, onLogout }: D
               <p className="text-muted-foreground mb-4">
                 Get started by scheduling your first candidate meeting
               </p>
-              <Button onClick={onNewMeeting}>
+              <Button onClick={() => navigate("/new-meeting")}>
                 <Plus className="w-4 h-4 mr-2" />
                 Schedule Meeting
               </Button>

@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { AuthController } from '../controllers/auth';
 import { validateSchema, loginSchema } from '../middleware/validation';
+import { authenticateToken } from '../middleware/auth';
 
 const router = Router();
 
@@ -14,6 +15,6 @@ router.post('/logout', AuthController.logout);
 router.post('/guest', AuthController.guestLogin);
 
 // GET /api/auth/me - Get current user profile
-router.get('/me', AuthController.me);
+router.get('/me', authenticateToken, AuthController.me);
 
 export default router;

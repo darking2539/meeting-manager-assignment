@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { Button } from "./ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
 import { Badge } from "./ui/badge";
@@ -26,39 +27,24 @@ import {
   DialogTitle,
 } from "./ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
-
-interface Meeting {
-  id: string;
-  candidateName: string;
-  position: string;
-  date: string;
-  time: string;
-  status: "Confirmed" | "Pending";
-  meetingType: string;
-  meetingLink?: string;
-  notes?: string;
-}
-
-interface Interview {
-  id: string;
-  date: string;
-  interviewer: string;
-  round: string;
-  result: "Pass" | "Fail";
-  feedback: string;
-}
+import { apiService } from "../services/api";
+import { Meeting, Interview, CreateInterviewRequest, INTERVIEW_ROUNDS } from "../types/api";
+import { Alert, AlertDescription } from "./ui/alert";
+import { useAuth } from "../contexts/AuthContext";
 
 interface CandidateSummaryProps {
-  meeting: Meeting & { interviewHistory?: Interview[] };
-  onBack: () => void;
-  onEdit: (meetingId: string) => void;
-  onCancel: (meetingId: string) => void;
-  onAddInterviewHistory: (meetingId: string, interview: Omit<Interview, 'id'>) => void;
+  meeting: Meeting;
 }
 
-export function CandidateSummary({ meeting, onBack, onEdit, onCancel, onAddInterviewHistory }: CandidateSummaryProps) {
+export function CandidateSummary({ meeting }: CandidateSummaryProps) {
+  const navigate = useNavigate();
+  const { isGuest } = useAuth();
   const [showCancelDialog, setShowCancelDialog] = useState(false);
   const [showAddHistoryDialog, setShowAddHistoryDialog] = useState(false);
+  const [interviewHistory, setInterviewHistory] = useState<Interview[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [submittingHistory, setSubmittingHistory] = useState(false);
 
   // Form state for adding interview history
   const [newHistory, setNewHistory] = useState({
@@ -69,38 +55,84 @@ export function CandidateSummary({ meeting, onBack, onEdit, onCancel, onAddInter
     feedback: ""
   });
 
-  const interviewHistory = meeting.interviewHistory || [];
+  useEffect(() => {
+    if (meeting.id) {
+      loadInterviewHistory(meeting.id);
+    }
+  }, [meeting.id]);
 
-  const handleCancelMeeting = () => {
-    onCancel(meeting.id);
-    setShowCancelDialog(false);
+  const loadInterviewHistory = async (meetingId: string) => {
+    try {
+      setLoading(true);
+      setError("");
+      const history = await apiService.getInterviewHistory(meetingId);
+      setInterviewHistory(history);
+    } catch (err: any) {
+      setError(err.message || "Failed to load interview history");
+      console.error("Failed to load interview history:", err);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleAddHistory = () => {
+  const handleCancelMeeting = async () => {
+    try {
+      await apiService.deleteMeeting(meeting.id);
+      navigate('/dashboard');
+      setShowCancelDialog(false);
+    } catch (err: any) {
+      setError(err.message || "Failed to cancel meeting");
+      console.error("Failed to cancel meeting:", err);
+    }
+  };
+
+  const handleAddHistory = async () => {
     if (!newHistory.date || !newHistory.interviewer || !newHistory.round || !newHistory.feedback) {
       return;
     }
 
-    const formattedDate = new Date(newHistory.date).toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric"
-    });
+    setSubmittingHistory(true);
+    setError("");
 
-    onAddInterviewHistory(meeting.id, {
-      ...newHistory,
-      date: formattedDate
-    });
+    try {
+      let dateValue = "";
+      if (newHistory.date) {
+        const parsedDate = new Date(newHistory.date);
+        console.log("Parsed date:", parsedDate);
+        if (!isNaN(parsedDate.getTime())) {
+          dateValue = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(parsedDate);
+          console.log("Formatted date value:", dateValue);
+        }
+      }
 
-    // Reset form
-    setNewHistory({
-      date: "",
-      interviewer: "",
-      round: "",
-      result: "Pass",
-      feedback: ""
-    });
-    setShowAddHistoryDialog(false);
+      const interviewData: CreateInterviewRequest = {
+        date: dateValue,
+        interviewer: newHistory.interviewer,
+        round: newHistory.round,
+        result: newHistory.result,
+        feedback: newHistory.feedback
+      };
+
+      const createdInterview = await apiService.addInterviewHistory(meeting.id, interviewData);
+      
+      // Update local state
+      setInterviewHistory(prev => [...prev, createdInterview]);
+
+      // Reset form
+      setNewHistory({
+        date: "",
+        interviewer: "",
+        round: "",
+        result: "Pass",
+        feedback: ""
+      });
+      setShowAddHistoryDialog(false);
+    } catch (err: any) {
+      setError(err.message || "Failed to add interview history");
+      console.error("Failed to add interview history:", err);
+    } finally {
+      setSubmittingHistory(false);
+    }
   };
 
   const handleHistoryChange = (field: string, value: string) => {
@@ -113,8 +145,8 @@ export function CandidateSummary({ meeting, onBack, onEdit, onCancel, onAddInter
       <header className="bg-white border-b border-gray-200 sticky top-0 z-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" onClick={onBack}>
-              <ArrowLeft className="w-5 h-5" />
+            <Button variant="ghost" size="icon" onClick={() => navigate('/dashboard')}>
+              <ArrowLeft className="h-4 w-4" />
             </Button>
             <h1>Candidate Details</h1>
           </div>
@@ -123,6 +155,12 @@ export function CandidateSummary({ meeting, onBack, onEdit, onCancel, onAddInter
 
       {/* Main Content */}
       <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {error && (
+          <Alert className="mb-6" variant="destructive">
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
+
         <div className="space-y-6">
           {/* Candidate Profile Card */}
           <Card>
@@ -212,12 +250,13 @@ export function CandidateSummary({ meeting, onBack, onEdit, onCancel, onAddInter
               <Separator />
 
               <div className="flex gap-3">
-                <Button onClick={() => onEdit(meeting.id)} className="flex-1">
-                  <Edit className="w-4 h-4 mr-2" />
+                <Button disabled={isGuest} onClick={() => navigate(`/edit-meeting/${meeting.id}`)} className="flex-1">
+                  <Edit className="h-4 w-4 mr-2" />
                   Edit Meeting
                 </Button>
                 <Button
                   variant="destructive"
+                  disabled={isGuest} 
                   onClick={() => setShowCancelDialog(true)}
                   className="flex-1"
                 >
@@ -233,14 +272,19 @@ export function CandidateSummary({ meeting, onBack, onEdit, onCancel, onAddInter
             <CardHeader>
               <div className="flex items-center justify-between">
                 <CardTitle>Interview History</CardTitle>
-                <Button size="sm" onClick={() => setShowAddHistoryDialog(true)}>
+                <Button disabled={isGuest} size="sm" onClick={() => setShowAddHistoryDialog(true)}>
                   <Plus className="w-4 h-4 mr-2" />
                   Add Feedback
                 </Button>
               </div>
             </CardHeader>
             <CardContent>
-              {interviewHistory.length > 0 ? (
+              {loading ? (
+                <div className="text-center py-8">
+                  <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-indigo-600 mx-auto"></div>
+                  <p className="mt-2 text-gray-600">Loading interview history...</p>
+                </div>
+              ) : interviewHistory.length > 0 ? (
                 <div className="space-y-4">
                   {interviewHistory.map((interview, index) => (
                     <div key={interview.id}>
@@ -313,6 +357,7 @@ export function CandidateSummary({ meeting, onBack, onEdit, onCancel, onAddInter
                   value={newHistory.date}
                   onChange={(e) => handleHistoryChange("date", e.target.value)}
                   required
+                  disabled={submittingHistory}
                 />
               </div>
               <div className="space-y-2">
@@ -323,25 +368,36 @@ export function CandidateSummary({ meeting, onBack, onEdit, onCancel, onAddInter
                   value={newHistory.interviewer}
                   onChange={(e) => handleHistoryChange("interviewer", e.target.value)}
                   required
+                  disabled={submittingHistory}
                 />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="history-round">Interview Round</Label>
-                <Input
-                  id="history-round"
-                  placeholder="e.g., Phone Screening, Technical Interview"
+                <Select
                   value={newHistory.round}
-                  onChange={(e) => handleHistoryChange("round", e.target.value)}
-                  required
-                />
+                  onValueChange={(value: any) => handleHistoryChange("round", value)}
+                  disabled={submittingHistory}
+                >
+                  <SelectTrigger id="history-round">
+                    <SelectValue placeholder="Select interview round" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {INTERVIEW_ROUNDS.map((round) => (
+                      <SelectItem key={round} value={round}>
+                        {round}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="history-result">Result</Label>
                 <Select
                   value={newHistory.result}
                   onValueChange={(value: any) => handleHistoryChange("result", value)}
+                  disabled={submittingHistory}
                 >
                   <SelectTrigger id="history-result">
                     <SelectValue />
@@ -362,15 +418,20 @@ export function CandidateSummary({ meeting, onBack, onEdit, onCancel, onAddInter
                 value={newHistory.feedback}
                 onChange={(e) => handleHistoryChange("feedback", e.target.value)}
                 required
+                disabled={submittingHistory}
               />
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowAddHistoryDialog(false)}>
+            <Button 
+              variant="outline" 
+              onClick={() => setShowAddHistoryDialog(false)}
+              disabled={submittingHistory}
+            >
               Cancel
             </Button>
-            <Button onClick={handleAddHistory}>
-              Add Feedback
+            <Button onClick={handleAddHistory} disabled={submittingHistory}>
+              {submittingHistory ? "Adding..." : "Add Feedback"}
             </Button>
           </DialogFooter>
         </DialogContent>

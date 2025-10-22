@@ -1,236 +1,221 @@
-import { useState } from "react";
+import { BrowserRouter as Router, Routes, Route, Navigate, useParams, useNavigate } from 'react-router-dom';
+import { useState, useEffect } from "react";
 import { LoginPage } from "./components/LoginPage";
 import { Dashboard } from "./components/Dashboard";
 import { BookingForm } from "./components/BookingForm";
 import { CandidateSummary } from "./components/CandidateSummary";
+import { AuthProvider, useAuth } from "./contexts/AuthContext";
+import { Meeting, Interview } from "./types/api";
+import { apiService } from "./services/api";
 
-type Page = "login" | "dashboard" | "booking" | "candidate-summary";
+// Protected Route Component
+function ProtectedRoute({ children }: { children: React.ReactNode }) {
+  const { isAuthenticated, isLoading } = useAuth();
 
-interface Interview {
-  id: string;
-  date: string;
-  interviewer: string;
-  round: string;
-  result: "Pass" | "Fail";
-  feedback: string;
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+          <p className="mt-4 text-gray-600">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
+  return isAuthenticated ? <>{children}</> : <Navigate to="/login" replace />;
 }
 
-interface Meeting {
-  id: string;
-  candidateName: string;
-  position: string;
-  date: string;
-  time: string;
-  status: "Confirmed" | "Pending";
-  meetingType: string;
-  meetingLink?: string;
-  notes?: string;
-  interviewHistory?: Interview[];
+// Dashboard Route Component
+function DashboardRoute() {
+  return <Dashboard />;
+}
+
+// Meeting Form Route Component
+function MeetingFormRoute() {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const [editingMeeting, setEditingMeeting] = useState<Meeting | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const isEditing = id && id !== 'new';
+
+  useEffect(() => {
+    if (isEditing) {
+      loadMeetingForEdit(id);
+    }
+  }, [id, isEditing]);
+
+  const loadMeetingForEdit = async (meetingId: string) => {
+    try {
+      setLoading(true);
+      const meeting = await apiService.getMeetingById(meetingId);
+      setEditingMeeting(meeting);
+    } catch (error) {
+      console.error("Failed to load meeting for editing:", error);
+      navigate('/dashboard');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleBack = () => {
+    navigate('/dashboard');
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+          <p className="mt-4 text-gray-600">Loading meeting...</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <BookingForm
+      onBack={handleBack}
+      editingMeeting={editingMeeting}
+    />
+  );
+}
+
+// Meeting Summary Route Component
+function MeetingSummaryRoute() {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const [selectedMeeting, setSelectedMeeting] = useState<Meeting | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (id) {
+      loadMeetingDetails(id);
+    }
+  }, [id]);
+
+  const loadMeetingDetails = async (meetingId: string) => {
+    try {
+      setLoading(true);
+      const meeting = await apiService.getMeetingById(meetingId);
+      setSelectedMeeting(meeting);
+    } catch (error) {
+      console.error("Failed to load meeting details:", error);
+      navigate('/dashboard');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+          <p className="mt-4 text-gray-600">Loading meeting details...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!selectedMeeting) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center">
+          <p className="text-red-600 mb-4">Meeting not found</p>
+          <button
+            onClick={() => navigate('/dashboard')}
+            className="text-indigo-600 hover:underline"
+          >
+            Back to Dashboard
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return <CandidateSummary meeting={selectedMeeting} />;
+}
+
+// Main App Content
+function AppContent() {
+  const { isAuthenticated, isLoading } = useAuth();
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+          <p className="mt-4 text-gray-600">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <Routes>
+      {/* Public Routes */}
+      <Route 
+        path="/login" 
+        element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <LoginPage />} 
+      />
+      
+      {/* Protected Routes */}
+      <Route path="/dashboard" element={
+        <ProtectedRoute>
+          <DashboardRoute />
+        </ProtectedRoute>
+      } />
+      
+      <Route path="/new-meeting" element={
+        <ProtectedRoute>
+          <MeetingFormRoute />
+        </ProtectedRoute>
+      } />
+      
+      <Route path="/edit-meeting/:id" element={
+        <ProtectedRoute>
+          <MeetingFormRoute />
+        </ProtectedRoute>
+      } />
+      
+      <Route path="/meeting/:id" element={
+        <ProtectedRoute>
+          <MeetingSummaryRoute />
+        </ProtectedRoute>
+      } />
+      
+      {/* Default Routes */}
+      <Route path="/" element={
+        isAuthenticated ? <Navigate to="/dashboard" replace /> : <Navigate to="/login" replace />
+      } />
+      
+      {/* 404 Route */}
+      <Route path="*" element={
+        <div className="flex items-center justify-center min-h-screen">
+          <div className="text-center">
+            <h1 className="text-2xl font-bold text-gray-900 mb-4">Page Not Found</h1>
+            <p className="text-gray-600 mb-4">The page you're looking for doesn't exist.</p>
+            <button
+              onClick={() => window.location.href = isAuthenticated ? '/dashboard' : '/login'}
+              className="text-indigo-600 hover:underline"
+            >
+              Go {isAuthenticated ? 'to Dashboard' : 'to Login'}
+            </button>
+          </div>
+        </div>
+      } />
+    </Routes>
+  );
 }
 
 export default function App() {
-  const [currentPage, setCurrentPage] = useState<Page>("login");
-  const [selectedMeetingId, setSelectedMeetingId] = useState<string | null>(null);
-  const [editingMeetingId, setEditingMeetingId] = useState<string | null>(null);
-  const [meetings, setMeetings] = useState<Meeting[]>([
-    {
-      id: "1",
-      candidateName: "Alice Johnson",
-      position: "Software Engineer",
-      date: "Oct 28, 2025",
-      time: "10:00 AM – 11:00 AM",
-      status: "Confirmed",
-      meetingType: "Zoom",
-      meetingLink: "https://zoom.us/j/123456789",
-      notes: "Technical interview - focus on system design",
-      interviewHistory: [
-        {
-          id: "1-1",
-          date: "Oct 5, 2025",
-          interviewer: "John Smith",
-          round: "Phone Screening",
-          result: "Pass",
-          feedback: "Good communication skills, technical knowledge seems solid."
-        },
-        {
-          id: "1-2",
-          date: "Oct 10, 2025",
-          interviewer: "Sarah Johnson",
-          round: "Technical Interview",
-          result: "Pass",
-          feedback: "Strong problem-solving abilities. Completed coding challenges efficiently."
-        }
-      ]
-    },
-    {
-      id: "2",
-      candidateName: "Bob Smith",
-      position: "Frontend Developer",
-      date: "Oct 29, 2025",
-      time: "2:00 PM – 3:00 PM",
-      status: "Pending",
-      meetingType: "Onsite",
-      notes: "Final round interview with the team",
-      interviewHistory: [
-        {
-          id: "2-1",
-          date: "Oct 15, 2025",
-          interviewer: "Mike Chen",
-          round: "Initial Screening",
-          result: "Pass",
-          feedback: "Great portfolio and experience with React."
-        }
-      ]
-    },
-    {
-      id: "3",
-      candidateName: "Carol Martinez",
-      position: "Backend Developer",
-      date: "Oct 30, 2025",
-      time: "11:00 AM – 12:00 PM",
-      status: "Confirmed",
-      meetingType: "Google Meet",
-      meetingLink: "https://meet.google.com/abc-defg-hij",
-      notes: "Initial screening interview",
-      interviewHistory: []
-    }
-  ]);
-
-  const handleLogin = () => {
-    setCurrentPage("dashboard");
-  };
-
-  const handleGuestLogin = () => {
-    setCurrentPage("dashboard");
-  };
-
-  const handleLogout = () => {
-    setCurrentPage("login");
-    setSelectedMeetingId(null);
-  };
-
-  const handleViewDetails = (meetingId: string) => {
-    setSelectedMeetingId(meetingId);
-    setCurrentPage("candidate-summary");
-  };
-
-  const handleNewMeeting = () => {
-    setEditingMeetingId(null);
-    setCurrentPage("booking");
-  };
-
-  const handleBackToDashboard = () => {
-    setCurrentPage("dashboard");
-    setSelectedMeetingId(null);
-    setEditingMeetingId(null);
-  };
-
-  const handleSubmitBooking = (formData: any) => {
-    if (formData.id) {
-      // Edit existing meeting
-      setMeetings(meetings.map(meeting => 
-        meeting.id === formData.id 
-          ? {
-              ...meeting,
-              candidateName: formData.candidateName,
-              position: formData.position,
-              date: new Date(formData.date).toLocaleDateString("en-US", {
-                month: "short",
-                day: "numeric",
-                year: "numeric"
-              }),
-              time: `${formData.startTime} – ${formData.endTime}`,
-              status: formData.status || meeting.status,
-              meetingType: formData.meetingType,
-              meetingLink: formData.meetingLink,
-              notes: formData.notes
-            }
-          : meeting
-      ));
-    } else {
-      // Create new meeting
-      const newMeeting: Meeting = {
-        id: String(Date.now()),
-        candidateName: formData.candidateName,
-        position: formData.position,
-        date: new Date(formData.date).toLocaleDateString("en-US", {
-          month: "short",
-          day: "numeric",
-          year: "numeric"
-        }),
-        time: `${formData.startTime} – ${formData.endTime}`,
-        status: "Pending",
-        meetingType: formData.meetingType,
-        meetingLink: formData.meetingLink,
-        notes: formData.notes
-      };
-
-      setMeetings([...meetings, newMeeting]);
-    }
-    
-    setCurrentPage("dashboard");
-    setEditingMeetingId(null);
-  };
-
-  const handleEditMeeting = (meetingId: string) => {
-    setEditingMeetingId(meetingId);
-    setCurrentPage("booking");
-  };
-
-  const handleCancelMeeting = (meetingId: string) => {
-    setMeetings(meetings.filter(m => m.id !== meetingId));
-    setCurrentPage("dashboard");
-  };
-
-  const handleAddInterviewHistory = (meetingId: string, interview: Omit<Interview, 'id'>) => {
-    setMeetings(meetings.map(meeting => 
-      meeting.id === meetingId 
-        ? {
-            ...meeting,
-            interviewHistory: [
-              ...(meeting.interviewHistory || []),
-              {
-                ...interview,
-                id: `${meetingId}-${Date.now()}`
-              }
-            ]
-          }
-        : meeting
-    ));
-  };
-
-  const selectedMeeting = meetings.find(m => m.id === selectedMeetingId);
-  const editingMeeting = meetings.find(m => m.id === editingMeetingId);
-
   return (
-    <div className="size-full">
-      {currentPage === "login" && (
-        <LoginPage onLogin={handleLogin} onGuestLogin={handleGuestLogin} />
-      )}
-      {currentPage === "dashboard" && (
-        <Dashboard
-          meetings={meetings}
-          onViewDetails={handleViewDetails}
-          onNewMeeting={handleNewMeeting}
-          onLogout={handleLogout}
-        />
-      )}
-      {currentPage === "booking" && (
-        <BookingForm
-          onBack={handleBackToDashboard}
-          onSubmit={handleSubmitBooking}
-          editingMeeting={editingMeeting}
-        />
-      )}
-      {currentPage === "candidate-summary" && selectedMeeting && (
-        <CandidateSummary
-          meeting={selectedMeeting}
-          onBack={handleBackToDashboard}
-          onEdit={handleEditMeeting}
-          onCancel={handleCancelMeeting}
-          onAddInterviewHistory={handleAddInterviewHistory}
-        />
-      )}
-    </div>
+    <AuthProvider>
+      <Router>
+        <AppContent />
+      </Router>
+    </AuthProvider>
   );
 }
