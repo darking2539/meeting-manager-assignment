@@ -5,7 +5,7 @@ import { Dashboard } from "./components/Dashboard";
 import { BookingForm } from "./components/BookingForm";
 import { CandidateSummary } from "./components/CandidateSummary";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
-import { Meeting, Interview } from "./types/api";
+import { Meeting } from "./types/api";
 import { apiService } from "./services/api";
 
 // Protected Route Component
