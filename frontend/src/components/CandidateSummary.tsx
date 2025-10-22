@@ -98,10 +98,8 @@ export function CandidateSummary({ meeting }: CandidateSummaryProps) {
       let dateValue = "";
       if (newHistory.date) {
         const parsedDate = new Date(newHistory.date);
-        console.log("Parsed date:", parsedDate);
         if (!isNaN(parsedDate.getTime())) {
           dateValue = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(parsedDate);
-          console.log("Formatted date value:", dateValue);
         }
       }
 

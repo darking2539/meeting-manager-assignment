@@ -40,7 +40,6 @@ export function BookingForm({ onBack, editingMeeting }: BookingFormProps) {
       let startTime = "";
       let endTime = "";
       let dateValue = "";
-      console.log("editingMeeting.time:", editingMeeting.time);
       if (editingMeeting.time) {
         // Match formats like "10:00 AM – 11:00 AM" or "19:04 - 18:07" and support different dash characters
         const timeRegex = /(\d{1,2}:\d{2}(?:\s*(?:AM|PM|am|pm))?)\s*[–—-]\s*(\d{1,2}:\d{2}(?:\s*(?:AM|PM|am|pm))?)/;
@@ -59,7 +58,6 @@ export function BookingForm({ onBack, editingMeeting }: BookingFormProps) {
         }
       }
 
-      console.log("startTime:", startTime, "endTime:", endTime, "dateValue:", dateValue);
       setFormData({
         candidateName: editingMeeting.candidateName || "",
         position: editingMeeting.position || "",
