@@ -31,18 +31,13 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   // Initialize auth state from localStorage
   useEffect(() => {
     const initializeAuth = async () => {
-      console.log('AuthContext: Initializing authentication...');
       const storedToken = localStorage.getItem('authToken');
       const storedUser = localStorage.getItem('user');
-      
-      console.log('AuthContext: Stored token exists:', !!storedToken);
-      console.log('AuthContext: Stored user exists:', !!storedUser);
 
       if (storedToken && storedUser) {
         try {
           // First restore the stored state immediately
           const parsedUser = JSON.parse(storedUser);
-          console.log('AuthContext: Restoring user from storage:', parsedUser);
           setToken(storedToken);
           setUser(parsedUser);
           
@@ -50,9 +45,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           // (could be network issues, server down, etc.)
           setTimeout(async () => {
             try {
-              console.log('AuthContext: Validating token with API...');
               const userResponse = await apiService.getCurrentUser();
-              console.log('AuthContext: Token validation successful, updating user data');
               setUser(userResponse.user);
               localStorage.setItem('user', JSON.stringify(userResponse.user));
             } catch (error) {
@@ -61,7 +54,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
               if (error && typeof error === 'object' && 'response' in error) {
                 const axiosError = error as any;
                 if (axiosError.response?.status === 401) {
-                  console.log('AuthContext: 401 error detected, clearing auth state');
                   localStorage.removeItem('authToken');
                   localStorage.removeItem('user');
                   setToken(null);
@@ -73,14 +65,12 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           
         } catch (error) {
           // If parsing stored user fails, clear stored data
-          console.error('AuthContext: Failed to parse stored user data:', error);
           localStorage.removeItem('authToken');
           localStorage.removeItem('user');
         }
       } else {
         console.log('AuthContext: No stored token or user found');
       }
-      console.log('AuthContext: Initialization complete, setting loading to false');
       setIsLoading(false);
     };
 
