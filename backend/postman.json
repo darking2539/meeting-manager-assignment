@@ -1,0 +1,522 @@
+{
+  "info": {
+    "name": "Meeting Manager API",
+    "description": "Complete API collection for Meeting Manager backend with authentication, meetings CRUD, and interview management",
+    "version": "1.0.0",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5001",
+      "type": "string"
+    },
+    {
+      "key": "authToken",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{authToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Health & Info",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["health"]
+            },
+            "description": "Check if the API is running and healthy"
+          },
+          "response": []
+        },
+        {
+          "name": "API Documentation",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api",
+              "host": ["{{baseUrl}}"],
+              "path": ["api"]
+            },
+            "description": "Get API documentation and available endpoints"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Login - Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const response = pm.response.json();",
+                  "    pm.collectionVariables.set('authToken', response.token);",
+                  "    console.log('Auth token saved:', response.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@company.com\",\n  \"password\": \"admin123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "login"]
+            },
+            "description": "Login with admin credentials and save auth token"
+          },
+          "response": []
+        },
+        {
+          "name": "Login - Recruiter",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const response = pm.response.json();",
+                  "    pm.collectionVariables.set('authToken', response.token);",
+                  "    console.log('Auth token saved:', response.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"recruiter@company.com\",\n  \"password\": \"recruiter123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "login"]
+            },
+            "description": "Login with recruiter credentials"
+          },
+          "response": []
+        },
+        {
+          "name": "Guest Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const response = pm.response.json();",
+                  "    pm.collectionVariables.set('authToken', response.token);",
+                  "    console.log('Guest token saved:', response.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/guest",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "guest"]
+            },
+            "description": "Get guest access token for demo purposes"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Current User",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{authToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "me"]
+            },
+            "description": "Get current authenticated user profile"
+          },
+          "response": []
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{authToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/logout",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "logout"]
+            },
+            "description": "Logout current user"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Meetings",
+      "item": [
+        {
+          "name": "Get All Meetings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/meetings?page=1&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "meetings"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Get all meetings with pagination"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Meetings with Search",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/meetings?search=Alice&status=Confirmed",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "meetings"],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "Alice"
+                },
+                {
+                  "key": "status",
+                  "value": "Confirmed"
+                }
+              ]
+            },
+            "description": "Search meetings by candidate name and filter by status"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Meeting by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/meetings/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "meetings", "1"]
+            },
+            "description": "Get a specific meeting by ID"
+          },
+          "response": []
+        },
+        {
+          "name": "Create Meeting",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const response = pm.response.json();",
+                  "    pm.collectionVariables.set('newMeetingId', response.data.id);",
+                  "    console.log('New meeting ID saved:', response.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{authToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"candidateName\": \"John Test Candidate\",\n  \"position\": \"Software Engineer\",\n  \"date\": \"2025-11-15\",\n  \"startTime\": \"14:00\",\n  \"endTime\": \"15:00\",\n  \"meetingType\": \"Zoom\",\n  \"meetingLink\": \"https://zoom.us/j/test123456\",\n  \"notes\": \"Technical interview focusing on system design and algorithms\",\n  \"status\": \"Pending\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/meetings",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "meetings"]
+            },
+            "description": "Create a new meeting (requires authentication)"
+          },
+          "response": []
+        },
+        {
+          "name": "Update Meeting",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{authToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"candidateName\": \"John Updated Candidate\",\n  \"status\": \"Confirmed\",\n  \"notes\": \"Updated notes - meeting confirmed with candidate\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/meetings/{{newMeetingId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "meetings", "{{newMeetingId}}"]
+            },
+            "description": "Update an existing meeting (requires authentication)"
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Meeting",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{authToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/meetings/{{newMeetingId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "meetings", "{{newMeetingId}}"]
+            },
+            "description": "Delete a meeting (requires authentication)"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Interview History",
+      "item": [
+        {
+          "name": "Get Interview History",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/meetings/1/interviews",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "meetings", "1", "interviews"]
+            },
+            "description": "Get interview history for a specific meeting"
+          },
+          "response": []
+        },
+        {
+          "name": "Add Interview Feedback",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{authToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"Oct 25, 2025\",\n  \"interviewer\": \"Jane Smith\",\n  \"round\": \"System Design Interview\",\n  \"result\": \"Pass\",\n  \"feedback\": \"Excellent understanding of distributed systems. Candidate designed a scalable solution with proper consideration for load balancing and data consistency.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/meetings/1/interviews",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "meetings", "1", "interviews"]
+            },
+            "description": "Add interview feedback to a meeting (requires authentication)"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Error Testing",
+      "item": [
+        {
+          "name": "Invalid Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"invalid@email.com\",\n  \"password\": \"wrongpassword\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "login"]
+            },
+            "description": "Test invalid login credentials"
+          },
+          "response": []
+        },
+        {
+          "name": "Unauthorized Request",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"candidateName\": \"Unauthorized Test\",\n  \"position\": \"Software Engineer\",\n  \"date\": \"2025-11-15\",\n  \"startTime\": \"14:00\",\n  \"endTime\": \"15:00\",\n  \"meetingType\": \"Zoom\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/meetings",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "meetings"]
+            },
+            "description": "Test creating meeting without authentication"
+          },
+          "response": []
+        },
+        {
+          "name": "Non-existent Meeting",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/meetings/999",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "meetings", "999"]
+            },
+            "description": "Test getting a non-existent meeting"
+          },
+          "response": []
+        },
+        {
+          "name": "Invalid Route",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/invalid-route",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "invalid-route"]
+            },
+            "description": "Test 404 error handling"
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
