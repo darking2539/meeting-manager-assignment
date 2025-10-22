@@ -1,0 +1,45 @@
+version: '3.8'
+
+services:
+  backend:
+    build: 
+      context: ../../backend
+      dockerfile: Dockerfile
+    container_name: meeting-manager-backend
+    ports:
+      - "5001:5001"
+    environment:
+      - NODE_ENV=production
+      - PORT=5001
+      - CORS_ORIGIN=http://localhost:3000
+      - DB_PATH=./data/database.json
+      - JWT_SECRET=secret-is-123456
+    volumes:
+      - backend_data:/app/data
+      - ./database.json:/app/data/database.json:rw
+    restart: unless-stopped
+    networks:
+      - meeting-manager-network
+
+  frontend:
+    build:
+      context: ../../frontend
+      dockerfile: Dockerfile
+      args:
+        - VITE_BACKEND_URL=http://localhost:5001
+    container_name: meeting-manager-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+    networks:
+      - meeting-manager-network
+
+volumes:
+  backend_data:
+    driver: local
+
+networks:
+  meeting-manager-network:
+    driver: bridge

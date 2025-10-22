@@ -22,15 +22,43 @@ class DatabaseService {
 
       // Load existing database or create new one
       if (fs.existsSync(this.dbPath)) {
-        const data = fs.readFileSync(this.dbPath, 'utf8');
-        this.db = JSON.parse(data);
+        const data = fs.readFileSync(this.dbPath, 'utf8').trim();
+        
+        // Check if file is empty or only contains {}
+        if (!data || data === '' || data === '{}') {
+          console.log('Database file is empty or contains only {}. Initializing with default data...');
+          this.db = await this.createInitialDatabase();
+          this.saveDatabase();
+        } else {
+          try {
+            const parsedData = JSON.parse(data);
+            // Check if parsed data is empty object or missing required properties
+            if (!parsedData || 
+                Object.keys(parsedData).length === 0 ||
+                !parsedData.users || 
+                !parsedData.meetings || 
+                parsedData.users.length === 0) {
+              console.log('Database file contains invalid or incomplete data. Reinitializing...');
+              this.db = await this.createInitialDatabase();
+              this.saveDatabase();
+            } else {
+              this.db = parsedData;
+            }
+          } catch (parseError) {
+            console.log('Database file contains invalid JSON. Reinitializing...');
+            this.db = await this.createInitialDatabase();
+            this.saveDatabase();
+          }
+        }
       } else {
+        console.log('Database file does not exist. Creating new database...');
         this.db = await this.createInitialDatabase();
         this.saveDatabase();
       }
     } catch (error) {
       console.error('Error initializing database:', error);
       this.db = await this.createInitialDatabase();
+      this.saveDatabase();
     }
   }
 
