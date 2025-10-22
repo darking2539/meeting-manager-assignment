@@ -113,10 +113,11 @@ export function CandidateSummary({ meeting }: CandidateSummaryProps) {
         feedback: newHistory.feedback
       };
 
-      const createdInterview = await apiService.addInterviewHistory(meeting.id, interviewData);
+      // call api to add interview history
+      await apiService.addInterviewHistory(meeting.id, interviewData);
       
-      // Update local state
-      setInterviewHistory(prev => [...prev, createdInterview]);
+      // call new interview to the list
+      loadInterviewHistory(meeting.id);
 
       // Reset form
       setNewHistory({
