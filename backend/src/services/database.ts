@@ -64,13 +64,13 @@ class DatabaseService {
       meetings: [
         {
           id: '1',
-          candidateName: 'Alice Johnson',
-          position: 'Software Engineer',
-          date: 'Oct 28, 2025',
-          time: '10:00 AM – 11:00 AM',
+          candidateName: 'Suphadet Vatjanajaroenrat',
+          position: 'Senior Software Engineer',
+          date: 'Oct 31, 2025',
+          time: '13:00 PM - 15:00 PM',
           status: 'Confirmed',
-          meetingType: 'Zoom',
-          meetingLink: 'https://zoom.us/j/123456789',
+          meetingType: 'On-site',
+          meetingLink: '',
           notes: 'Technical interview - focus on system design',
           interviewHistory: [
             {
@@ -97,48 +97,10 @@ class DatabaseService {
           createdAt: now,
           updatedAt: now
         },
-        {
-          id: '2',
-          candidateName: 'Bob Smith',
-          position: 'Frontend Developer',
-          date: 'Oct 29, 2025',
-          time: '2:00 PM – 3:00 PM',
-          status: 'Pending',
-          meetingType: 'Onsite',
-          notes: 'Final round interview with the team',
-          interviewHistory: [
-            {
-              id: '2-1',
-              date: 'Oct 15, 2025',
-              interviewer: 'Mike Chen',
-              round: 'Initial Screening',
-              result: 'Pass',
-              feedback: 'Great portfolio and experience with React.',
-              createdAt: now,
-              updatedAt: now
-            }
-          ],
-          createdAt: now,
-          updatedAt: now
-        },
-        {
-          id: '3',
-          candidateName: 'Carol Martinez',
-          position: 'Backend Developer',
-          date: 'Oct 30, 2025',
-          time: '11:00 AM – 12:00 PM',
-          status: 'Confirmed',
-          meetingType: 'Google Meet',
-          meetingLink: 'https://meet.google.com/abc-defg-hij',
-          notes: 'Initial screening interview',
-          interviewHistory: [],
-          createdAt: now,
-          updatedAt: now
-        }
       ],
-      lastMeetingId: 3,
+      lastMeetingId: 1,
       lastUserId: 2,
-      lastInterviewId: 3
+      lastInterviewId: 2
     };
   }
 
