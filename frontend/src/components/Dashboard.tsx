@@ -25,6 +25,12 @@ export function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
+  const [pagination, setPagination] = useState({
+    page: 1,
+    limit: ITEMS_PER_PAGE,
+    total: 0,
+    totalPages: 0
+  });
   const { logout, user, isGuest } = useAuth();
 
   useEffect(() => {
@@ -42,6 +48,7 @@ export function Dashboard() {
       });
 
       setMeetings(response.data);
+      setPagination(response.pagination);
     } catch (err: any) {
       setError(err.message || "Failed to load meetings");
       console.error("Failed to load meetings:", err);
@@ -50,10 +57,8 @@ export function Dashboard() {
     }
   };
 
-  const totalPages = Math.ceil(meetings.length / ITEMS_PER_PAGE);
-
   const handleNextPage = () => {
-    if (currentPage < totalPages) {
+    if (currentPage < pagination.totalPages) {
       setCurrentPage(currentPage + 1);
     }
   };
@@ -96,7 +101,14 @@ export function Dashboard() {
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="flex justify-between items-center mb-6">
-          <h2>Upcoming Meetings</h2>
+          <div>
+            <h2>Upcoming Meetings</h2>
+            {!loading && pagination.total > 0 && (
+              <p className="text-sm text-gray-600 mt-1">
+                Showing {meetings.length} of {pagination.total} meetings
+              </p>
+            )}
+          </div>
           <Button disabled={isGuest} onClick={() => navigate("/new-meeting")}>
             <Plus className="h-4 w-4 mr-2" />
             Create Meeting
@@ -173,30 +185,35 @@ export function Dashboard() {
           </div>
         )}
 
-        {/* Pagination */}
-        {!loading && meetings.length > ITEMS_PER_PAGE && (
-          <div className="flex items-center justify-center gap-4 mt-8">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handlePrevPage}
-              disabled={currentPage === 1}
-            >
-              <ChevronLeft className="w-4 h-4 mr-1" />
-              Previous
-            </Button>
-            <span className="text-sm text-muted-foreground">
-              Page {currentPage} of {totalPages}
-            </span>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleNextPage}
-              disabled={currentPage === totalPages}
-            >
-              Next
-              <ChevronRight className="w-4 h-4 ml-1" />
-            </Button>
+                {/* Pagination */}
+        {!loading && pagination.totalPages > 1 && (
+          <div className="flex flex-col items-center gap-4 mt-8">
+            <div className="flex items-center justify-center gap-4">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handlePrevPage}
+                disabled={currentPage === 1}
+              >
+                <ChevronLeft className="w-4 h-4 mr-1" />
+                Previous
+              </Button>
+              <span className="text-sm text-muted-foreground">
+                Page {currentPage} of {pagination.totalPages}
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleNextPage}
+                disabled={currentPage === pagination.totalPages}
+              >
+                Next
+                <ChevronRight className="w-4 h-4 ml-1" />
+              </Button>
+            </div>
+            <p className="text-xs text-gray-500">
+              Showing {((currentPage - 1) * pagination.limit) + 1} to {Math.min(currentPage * pagination.limit, pagination.total)} of {pagination.total} meetings
+            </p>
           </div>
         )}
 
