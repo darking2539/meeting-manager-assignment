@@ -308,7 +308,7 @@ export function CandidateSummary({ meeting }: CandidateSummaryProps) {
               ) : (
                 <div className="text-center py-8">
                   <p className="text-muted-foreground mb-4">No interview history yet</p>
-                  <Button size="sm" onClick={() => setShowAddHistoryDialog(true)}>
+                  <Button disabled={isGuest} size="sm" onClick={() => setShowAddHistoryDialog(true)}>
                     <Plus className="w-4 h-4 mr-2" />
                     Add Feedback
                   </Button>
