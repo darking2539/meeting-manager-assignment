@@ -9,7 +9,7 @@ services:
     ports:
       - "5001:5001"
     environment:
-      - NODE_ENV=production
+      - NODE_ENV=local-docker
       - PORT=5001
       - CORS_ORIGIN=http://localhost:3000
       - DB_PATH=./data/database.json
