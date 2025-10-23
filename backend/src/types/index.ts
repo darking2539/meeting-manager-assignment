@@ -129,6 +129,7 @@ export interface AuthenticatedRequest extends Request {
 // Position options matching frontend
 export const POSITIONS = [
   "Software Engineer",
+  "Senior Software Engineer",
   "Frontend Developer", 
   "Backend Developer",
   "Full Stack Developer",
